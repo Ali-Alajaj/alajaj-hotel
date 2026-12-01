@@ -141,7 +141,10 @@ async function openStream(model, messages, { key, baseUrl, signal }) {
 export async function handleChat(req, res, env = process.env) {
   if (req.method !== 'POST') return sendJson(res, 405, { error: 'method' })
   const key = env.NVIDIA_API_KEY
-  if (!key) return sendJson(res, 503, { error: 'not_configured' })
+  if (!key) {
+    console.error('[chat] NVIDIA connection failed: NVIDIA_API_KEY is not configured')
+    return sendJson(res, 503, { error: 'not_configured' })
+  }
 
   const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim()
   if (limited(ip)) return sendJson(res, 429, { error: 'busy' })
@@ -170,6 +173,7 @@ export async function handleChat(req, res, env = process.env) {
     try {
       stream = await openStream(model, messages, { key, baseUrl, signal: visitor.signal })
       used = model
+      console.info(`[chat] NVIDIA connection successful: ${model}`)
       break
     } catch (err) {
       console.warn(`[chat] ${model} failed: ${err.message}${err.detail ? ` ${err.detail}` : ''}`)
@@ -179,6 +183,7 @@ export async function handleChat(req, res, env = process.env) {
   }
   if (!stream) {
     clearTimeout(total)
+    console.error('[chat] NVIDIA connection failed: no configured model returned a response')
     if (!res.writableEnded) sendJson(res, 502, { error: 'unavailable' })
     return
   }
