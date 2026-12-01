@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: alajaj-hotel
+    runtime: node
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NVIDIA_API_KEY
+        sync: false
